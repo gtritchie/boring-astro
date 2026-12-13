@@ -70,49 +70,34 @@
 </style>
 
 <script>
-  // Survives Astro View Transitions: change handler is attached once to
-  // `document` via delegation, and radio sync runs on both initial load
-  // and every `astro:page-load` event after navigation.
+  // <html data-theme> is the source of truth: the inline bootstrap in
+  // BaseLayout sets it on a full load, and the radios always follow it.
+  // localStorage only carries the choice over to the next full load.
   type Choice = "light" | "dark" | "system";
   const INIT_FLAG = "__bbdThemeToggleReady";
 
-  function currentFromDom(): Choice {
-    // The DOM is the source of truth when storage is unavailable: the
-    // inline bootstrap in <head> and applyTheme() both write data-theme,
-    // so reading it back gives the live state without persistence.
+  function currentTheme(): Choice {
     const v = document.documentElement.dataset["theme"];
     return v === "light" || v === "dark" ? v : "system";
   }
 
-  function read(): Choice {
-    // localStorage can throw (SecurityError in strict privacy modes,
-    // sandboxed iframes, etc.) — fall back to the DOM so the radios
-    // and applied theme keep tracking the actual state.
-    try {
-      const v = localStorage.getItem("theme");
-      return v === "light" || v === "dark" || v === "system" ? v : currentFromDom();
-    } catch {
-      return currentFromDom();
+  function showTheme(doc: Document, choice: Choice) {
+    if (choice === "system") {
+      doc.documentElement.removeAttribute("data-theme");
+    } else {
+      doc.documentElement.setAttribute("data-theme", choice);
+    }
+    for (const el of doc.querySelectorAll<HTMLInputElement>("[data-theme-radio]")) {
+      el.checked = el.value === choice;
     }
   }
 
-  function applyTheme(choice: Choice) {
-    if (choice === "system") {
-      document.documentElement.removeAttribute("data-theme");
-    } else {
-      document.documentElement.setAttribute("data-theme", choice);
-    }
+  function chooseTheme(choice: Choice) {
+    showTheme(document, choice);
     try {
       localStorage.setItem("theme", choice);
     } catch {
-      // Persistence unavailable — theme applies for this page load only.
-    }
-    syncRadios(choice);
-  }
-
-  function syncRadios(choice: Choice) {
-    for (const el of document.querySelectorAll<HTMLInputElement>("[data-theme-radio]")) {
-      el.checked = el.value === choice;
+      // Persistence unavailable — the choice lasts until the next full load.
     }
   }
 
@@ -125,14 +110,16 @@
       const target = e.target as HTMLInputElement | null;
       if (!target?.matches("[data-theme-radio]")) return;
       const v = target.value;
-      if (v === "light" || v === "dark" || v === "system") applyTheme(v);
+      if (v === "light" || v === "dark" || v === "system") chooseTheme(v);
     });
-    // Per-page radio sync after View Transitions. Registered exactly once
-    // because initOnce is guarded by INIT_FLAG.
-    document.addEventListener("astro:page-load", () => syncRadios(read()));
+    // ClientRouter replaces every <html> attribute with the incoming page's,
+    // and built pages have no data-theme. Setting it on the incoming document
+    // means the swap never shows a page without the chosen theme.
+    document.addEventListener("astro:before-swap", (e) => {
+      showTheme(e.newDocument, currentTheme());
+    });
   }
 
-  // First paint (inline theme bootstrap in <head> has already set data-theme).
   initOnce();
-  syncRadios(read());
+  showTheme(document, currentTheme());
 </script>
