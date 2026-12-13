@@ -102,9 +102,9 @@ Body is Markdown. Shows at `/interests/<slug>/`.
 
 ### Drafts
 
-Set `draft: true` in frontmatter to build the file locally but exclude it from
-all listings, RSS, and the sitemap. `astro check` still validates the
-frontmatter.
+Set `draft: true` in frontmatter to keep an entry unpublished. It gets no page at
+all, in `npm run dev` or in a build, and so is absent from listings, RSS, and
+the sitemap. `astro check` still validates the frontmatter.
 
 ### Images
 
