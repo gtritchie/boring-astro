@@ -30,7 +30,7 @@ Unit tests (`node:test`, colocated `*.test.ts` in `src/lib/`) cover the Sätteri
 
 **Content is the data model.** Collection content lives under `src/content/{writing,projects,interests}/` as Markdown/MDX (the prose of `/about/`, `/uses/`, and `/reading/` is in `src/pages/*.astro`), validated against Zod schemas in `src/content.config.ts`. Collections use Astro 7's content layer (`loader: glob(...)`). Entries expose `entry.id` (not `slug`); render with `render(entry)` imported from `astro:content`. Adding fields means updating both the schema and any consuming page/component.
 
-**Routing mirrors collections.** `src/pages/{writing,projects,interests}/[...slug].astro` renders individual entries; sibling `index.astro` renders listings. `rss.xml.ts` generates the feed from the `writing` collection. Draft entries (`draft: true`) are excluded from listings, RSS, and the sitemap but still type-check and build.
+**Routing mirrors collections.** `src/pages/{writing,projects,interests}/[...slug].astro` renders individual entries; sibling `index.astro` renders listings. `rss.xml.ts` generates the feed from the `writing` collection. Draft entries (`draft: true`) get no page at all, in dev or in a build, and so are absent from listings, RSS, and the sitemap; their frontmatter is still validated against the schema.
 
 **Styling flows from tokens.** Every visible style reads from `src/styles/tokens.css` (colors, spacing, typography, light+dark palettes side-by-side). `global.css` imports tokens + `reset.css`. Component `<style>` blocks are Astro-scoped — class names don't collide across components. Warm-neutral palette, AAA contrast required.
 
